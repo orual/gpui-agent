@@ -3,10 +3,10 @@
 //! Call [`init`] once at startup. It does nothing unless the app was started with
 //! `GPUI_AGENT_SOCKET` set, which `gpui-agent launch` does.
 
-#[cfg(all(feature = "zed", feature = "gpui-pre-0-3-9"))]
-compile_error!("gpui-agent builds against one GPUI: enable `zed` or `gpui-pre-0-3-9`, not both");
-#[cfg(not(any(feature = "zed", feature = "gpui-pre-0-3-9")))]
-compile_error!("gpui-agent needs a GPUI: enable the `zed` or `gpui-pre-0-3-9` feature");
+#[cfg(all(feature = "gpui", feature = "gpui-pre-0-3-9"))]
+compile_error!("gpui-agent builds against one GPUI: enable `gpui` or `gpui-pre-0-3-9`, not both");
+#[cfg(not(any(feature = "gpui", feature = "gpui-pre-0-3-9")))]
+compile_error!("gpui-agent needs a GPUI: enable the `gpui` or `gpui-pre-0-3-9` feature");
 
 mod compat;
 

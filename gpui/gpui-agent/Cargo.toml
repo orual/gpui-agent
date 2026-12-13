@@ -9,7 +9,8 @@ description = "The in-app side of gpui-agent: serves a GPUI app to the gpui-agen
 
 [features]
 # Which GPUI to build against; pick exactly one.
-zed = ["dep:gpui", "dep:gpui_linux"]
+gpui = ["dep:gpui", "dep:gpui_platform_linux"]
+zed = ["gpui"]
 gpui-pre-0-3-9 = ["dep:gpui-pre", "dep:gpui-pre-linux"]
 
 [dependencies]
@@ -24,5 +25,5 @@ serde_json.workspace = true
 
 # Only to turn on test-support, which gives Linux windows render_to_image.
 [target.'cfg(target_os = "linux")'.dependencies]
-gpui_linux = { workspace = true, optional = true }
+gpui_platform_linux = { workspace = true, optional = true }
 gpui-pre-linux = { workspace = true, optional = true }

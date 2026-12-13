@@ -11,10 +11,10 @@ rust-version = "1.98"
 [workspace.dependencies]
 gpui-agent = { path = "gpui-agent" }
 gpui-agent-protocol = { path = "../crates/protocol" }
-# The `zed` feature builds against a patched Zed checkout beside this repository.
-gpui = { path = "../../zed/crates/gpui", features = ["test-support"] }
-gpui_linux = { path = "../../zed/crates/gpui_linux", features = ["test-support"] }
-gpui_platform = { path = "../../zed/crates/gpui_platform", features = ["test-support", "font-kit", "wayland", "x11"] }
+# Standalone GPUI (=0.3.0); redirect via `[patch.crates-io]` to a patched GPUI fork.
+gpui = { version = "=0.3.0", features = ["test-support"] }
+gpui_platform_linux = { version = "=0.3.0", features = ["test-support"] }
+gpui_platform = { version = "=0.3.0", features = ["test-support", "font-kit", "wayland", "x11"] }
 gpui-pre = { version = "=0.3.9", features = ["test-support"] }
 gpui-pre-linux = { version = "=0.3.9", features = ["test-support"] }
 gpui-pre-platform = { version = "=0.3.9", features = ["test-support", "font-kit", "wayland", "x11", "runtime_shaders"] }
