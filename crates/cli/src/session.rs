@@ -168,6 +168,15 @@ pub struct Launch {
     pub timeout: Duration,
 }
 
+pub fn which(program: &str) -> Option<String> {
+    std::env::var_os("PATH").and_then(|paths| {
+        std::env::split_paths(&paths)
+            .map(|dir| dir.join(program))
+            .find(|path| path.is_file())
+            .map(|path| path.to_string_lossy().to_string())
+    })
+}
+
 fn alive(pid: i32) -> bool {
     unsafe { libc::kill(pid, 0) == 0 }
 }
@@ -225,24 +234,42 @@ pub fn launch(session: &Session, launch: Launch) -> anyhow::Result<(Hello, u32, 
     std::fs::remove_file(&socket).ok();
     session.write("socket", &socket.to_string_lossy())?;
 
-    let mut command = Command::new(program);
-    command.args(args).env(SOCKET_ENV, &socket);
-    for (key, value) in &launch.env {
-        command.env(key, value);
-    }
     let on_linux = cfg!(target_os = "linux");
     let no_display =
         std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_none();
-    if launch.headless || (on_linux && no_display) {
+    let use_headless = launch.headless || (on_linux && no_display);
+    if use_headless {
         anyhow::ensure!(
             on_linux,
             "headless runs need Linux; on this computer the window opens on screen"
         );
-        let display = start_xvfb(session, &launch.screen)?;
-        command
-            .env("DISPLAY", &display)
+    }
+
+    let mut command = if use_headless && which("cage").is_some() {
+        let mut cmd = Command::new("cage");
+        cmd.arg("--")
+            .arg(program)
+            .args(args)
+            .env("WLR_BACKENDS", "headless")
+            .env("WLR_LIBINPUT_NO_DEVICES", "1")
+            .env_remove("DISPLAY")
             .env_remove("WAYLAND_DISPLAY");
-        session.write("display", &display)?;
+        session.write("display", "headless Wayland (cage)")?;
+        cmd
+    } else {
+        let mut cmd = Command::new(program);
+        cmd.args(args);
+        if use_headless {
+            let display = start_xvfb(session, &launch.screen)?;
+            cmd.env("DISPLAY", &display).env_remove("WAYLAND_DISPLAY");
+            session.write("display", &display)?;
+        }
+        cmd
+    };
+
+    command.env(SOCKET_ENV, &socket);
+    for (key, value) in &launch.env {
+        command.env(key, value);
     }
     let log = std::fs::File::create(session.file("app.log"))?;
     command

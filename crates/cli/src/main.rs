@@ -46,7 +46,7 @@ struct Cli {
 enum Command {
     /// Start an app that calls gpui_agent::init and wait until it answers.
     Launch {
-        /// Run under a private Xvfb display (Linux). Implied when there is no display.
+        /// Run under a headless display (Linux: Wayland via cage, falling back to Xvfb). Implied when there is no display.
         #[arg(long)]
         headless: bool,
         /// Xvfb screen size and depth.
@@ -694,7 +694,11 @@ fn launch(
         || {
             let mut text = format!("launched pid {pid}");
             if let Some(display) = &display {
-                text.push_str(&format!(" on Xvfb {display}"));
+                if display.starts_with(':') {
+                    text.push_str(&format!(" on Xvfb {display}"));
+                } else {
+                    text.push_str(&format!(" on {display}"));
+                }
             }
             for w in &windows {
                 text.push_str(&format!(
@@ -1515,12 +1519,19 @@ fn doctor(ctx: &Ctx) -> anyhow::Result<()> {
         ),
     );
     if cfg!(target_os = "linux") {
-        let xvfb = which("Xvfb");
+        let cage = session::which("cage");
+        let xvfb = session::which("Xvfb");
         line(
-            xvfb.is_some(),
-            match xvfb {
-                Some(path) => format!("Xvfb at {path}"),
-                None => "Xvfb is missing; headless runs need it (apt-get install xvfb)".into(),
+            cage.is_some() || xvfb.is_some(),
+            match (cage, xvfb) {
+                (Some(c), Some(x)) => {
+                    format!("headless display: cage at {c} (Xvfb fallback at {x})")
+                }
+                (Some(c), None) => format!("headless display: cage at {c}"),
+                (None, Some(x)) => format!("Xvfb at {x}"),
+                (None, None) => {
+                    "neither cage nor Xvfb found; headless runs need cage or Xvfb".into()
+                }
             },
         );
     }
@@ -1584,15 +1595,6 @@ fn doctor(ctx: &Ctx) -> anyhow::Result<()> {
         bail!("some checks failed");
     }
     Ok(())
-}
-
-fn which(program: &str) -> Option<String> {
-    std::env::var_os("PATH").and_then(|paths| {
-        std::env::split_paths(&paths)
-            .map(|dir| dir.join(program))
-            .find(|path| path.is_file())
-            .map(|path| path.to_string_lossy().to_string())
-    })
 }
 
 #[cfg(test)]
